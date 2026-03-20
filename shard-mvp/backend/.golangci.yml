@@ -1,0 +1,44 @@
+version: "2"
+
+run:
+  timeout: 5m
+  go: "1.23"
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - errcheck      # Check for unchecked errors
+    - errorlint     # Find issues with error wrapping
+    - govet         # Reports suspicious code
+    - ineffassign   # Finds assignments to x that are never used
+    - staticcheck   # Static analysis checks
+    - noctx         # Finds uses of context.Background in http handlers
+    - gosimple      # Simplify code
+    - gofmt         # Checks formatting
+    - goimports     # Format imports
+    - misspell      # Finds commonly misspelled words
+    - unconvert     # Detects unnecessary type conversions
+    - unparam       # Reports unused function parameters
+    - unused        # Checks for unused code
+    - whitespace    # Checks for unnecessary whitespace
+
+linters-settings:
+  gofmt:
+    simplify: true
+  govet:
+    enable-all: true
+  errorlint:
+    errorf: true
+  staticcheck:
+    checks:
+      - "all"
+      - "-SA1012" # context.Background usage is sometimes intentional
+
+issues:
+  exclude-use-case: false
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+service:
+  golangci-lint-version: 2.1

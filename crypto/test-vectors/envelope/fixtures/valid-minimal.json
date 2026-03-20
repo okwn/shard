@@ -1,0 +1,8 @@
+{
+  "id": "valid-minimal",
+  "description": "Minimal 5-byte plaintext envelope",
+  "envelope_hex": "53484152454e563101000100000001000cea87d4958ad0b2c77f588e2c9946ecfffe3109d01f85e9dcb26e619e91c1037824",
+  "envelope_bytes": 50,
+  "key_version": 1,
+  "plaintext": "48656c6c6f"
+}

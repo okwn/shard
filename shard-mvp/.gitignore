@@ -1,0 +1,37 @@
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+*.csr
+
+# Node
+frontend/node_modules/
+frontend/.vite/
+frontend/dist/
+
+# Go
+backend/tmp/
+backend/coverage.out
+backend/*.sum
+backend/go.work.sum
+
+# CLI
+cli/*.sum
+cli/shard
+cli/go.work.sum
+
+# Test and coverage
+coverage/
+coverage.out
+tmp/
+
+# =============================================================================
+# Never commit these even in comments
+# =============================================================================
+# password=
+# secret=
+# key=
+# token=

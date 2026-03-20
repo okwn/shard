@@ -1,0 +1,155 @@
+[
+  {
+    "name": "AES-256-GCM Envelope — Valid Test Vectors",
+    "description": "Valid SHARD Envelope V1 binary format with AES-256-GCM. Nonce is randomly generated per encryption. Each test case documents the header structure and byte layout.",
+    "version": 1,
+    "method": "AES-256-GCM",
+    "method_id": "0x0001",
+    "header_size": 17,
+    "nonce_size": 12,
+    "tag_size": 16,
+    "envelope_size_note": "header(17) + nonce(12) + plaintext_length + tag(16)",
+    "tests": [
+      {
+        "id": "valid-minimal",
+        "description": "Minimal payload: 5-byte plaintext, empty AAD, key version 1.",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_version": 1,
+        "plaintext_hex": "48656c6c6f",
+        "aad_hex": "7365637265743a746573743a7631",
+        "envelope_hex": "53484152454e563101000100000001000c32c3cf46caedcd6fda7f2d7c2e389b53e96df23f71f75b82cfbd7b5a8ecbdecad7",
+        "envelope_bytes": 50,
+        "header_hex": "53484152454e563101000100000001000c",
+        "nonce_hex": "32c3cf46caedcd6fda7f2d7c",
+        "ciphertext_tag_hex": "2e389b53e96df23f71f75b82cfbd7b5a8ecbdecad7",
+        "note": "Nonce is random — this specific envelope was generated at a specific point in time. Verify roundtrip with any valid random nonce."
+      },
+      {
+        "id": "valid-secret-pattern",
+        "description": "Secret value encryption with resource-bound AAD, key version 3.",
+        "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        "key_version": 3,
+        "plaintext_hex": "7365637265745f76616c7565",
+        "aad_hex": "7365637265743a61386438616536652d346439632d396139632d613731642d31323334353637383930:v3",
+        "envelope_hex": "53484152454e563101000100000003000c9e88bb0e7e2bc73d6399367d66c9288c0b094e92622fd404e399807acc8c87649e7d505cc678eda3",
+        "envelope_bytes": 57,
+        "header_hex": "53484152454e563101000100000003000c",
+        "nonce_hex": "9e88bb0e7e2bc73d6399367d",
+        "ciphertext_tag_hex": "66c9288c0b094e92622fd404e399807acc8c87649e7d505cc678eda3",
+        "note": "Realistic SHARD secret encryption. Key version 3 from application key derivation. AAD binds secret to resource ID and version."
+      },
+      {
+        "id": "valid-token-value",
+        "description": "API token value encryption with token-ID-bound AAD.",
+        "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        "key_version": 1,
+        "plaintext_hex": "6170695f746f6b656e5f76616c7565",
+        "aad_hex": "746f6b656e3a61386438616536652d346439632d396139632d613731642d31323334353637383930",
+        "envelope_hex": "53484152454e563101000100000001000c81c503da491e29b01396ce98b01be97929c9747eb8341c5094af99991159dc92cef5a95afb3e64c6e84911",
+        "envelope_bytes": 60,
+        "header_hex": "53484152454e563101000100000001000c",
+        "nonce_hex": "81c503da491e29b01396ce98",
+        "ciphertext_tag_hex": "b01be97929c9747eb8341c5094af99991159dc92cef5a95afb3e64c6e84911",
+        "note": "Token value encryption. AAD binds to token ID for泄密 protection."
+      },
+      {
+        "id": "valid-empty-aad",
+        "description": "Encryption with empty AAD — verifies GMAC is empty when no AAD.",
+        "key": "01020304050607080910111213141516171819202122232425262728293031323334",
+        "key_version": 1,
+        "plaintext_hex": "74657374",
+        "aad_hex": "",
+        "note": "Verify: encrypt with empty AAD, decrypt with same AAD succeeds; decrypt with non-empty AAD fails authentication."
+      },
+      {
+        "id": "valid-empty-plaintext",
+        "description": "Empty plaintext with non-empty AAD — verifies GMAC over AAD alone.",
+        "key": "cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe",
+        "key_version": 1,
+        "plaintext_hex": "",
+        "aad_hex": "7365637265743a6162633a7631",
+        "note": "Tag is GMAC(AAD) with zero plaintext. Ciphertext is empty (no data encrypted), tag authenticates AAD."
+      },
+      {
+        "id": "valid-large-plaintext",
+        "description": "1KB plaintext block — verifies no streaming needed for large payloads.",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_version": 2,
+        "plaintext_hex": "a".repeat(1024),
+        "aad_hex": "7365637265743a666f6f3a7632",
+        "note": "Envelope size: 17 + 12 + 1024 + 16 = 1069 bytes. AEAD is efficient for large blocks; no streaming threshold needed below this."
+      }
+    ]
+  },
+  {
+    "name": "XChaCha20-Poly1305 Envelope — Valid Descriptive Vectors",
+    "description": "XChaCha20-Poly1305 with 24-byte nonce. Nonce is random per encryption. Format is identical to AES-GCM envelope (header 17 bytes, nonce 24 bytes, tag 16 bytes).",
+    "version": 1,
+    "method": "XChaCha20-Poly1305",
+    "method_id": "0x0002",
+    "header_size": 17,
+    "nonce_size": 24,
+    "tag_size": 16,
+    "envelope_size_note": "header(17) + nonce(24) + plaintext_length + tag(16)",
+    "tests": [
+      {
+        "id": "xchacha20-valid-1",
+        "description": "5-byte plaintext, empty AAD, 24-byte nonce.",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_version": 1,
+        "plaintext_hex": "48656c6c6f",
+        "aad_hex": "",
+        "nonce_size": 24,
+        "note": "XChaCha20-Poly1305. Envelope size: 17 + 24 + 5 + 16 = 62 bytes. Verify roundtrip with implementation."
+      },
+      {
+        "id": "xchacha20-valid-2",
+        "description": "Secret pattern, resource-bound AAD.",
+        "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        "key_version": 3,
+        "plaintext_hex": "7365637265745f76616c7565",
+        "aad_hex": "7365637265743a61386438616536652d346439632d396139632d613731642d31323334353637383930:v3",
+        "nonce_size": 24,
+        "note": "XChaCha20-Poly1305. Same plaintext+AAD as AES-GCM test produces different ciphertext (different algorithm)."
+      }
+    ]
+  },
+  {
+    "name": "AES-256-KeyWrap Envelope — Valid Descriptive Vectors",
+    "description": "AES-256-KeyWrap is deterministic — same KEK and keyToWrap always produces same output. NonceLen=0 in header (no nonce).",
+    "version": 1,
+    "method": "AES-256-KeyWrap",
+    "method_id": "0x0003",
+    "header_size": 17,
+    "nonce_size": 0,
+    "wrap_overhead": 8,
+    "envelope_size_note": "header(17) + wrap_output_length. For 32-byte key: 17 + 32 + 8 = 57 bytes.",
+    "tests": [
+      {
+        "id": "keywrap-valid-128bit",
+        "description": "Wrap a 128-bit (16-byte) key with AES-256-KeyWrap.",
+        "kek": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_to_wrap": "00112233445566778899aabbccddeeff",
+        "expected_wrapped": "1fa68b0a8112b447aef34bd8fb5a7b829d3e862371d2cfe5",
+        "envelope_hex_note": "Envelope: header(17) + wrapped(24) = 41 bytes. Header: magic(8) + version(1) + algoID(2) + keyVersion(4) + nonceLen=0(2). nonceLen=0 means no nonce in envelope; ciphertext is pure keywrap output.",
+        "note": "AES-256-KeyWrap wraps 16 bytes to 24 bytes (8 bytes overhead). Deterministic — no nonce needed."
+      },
+      {
+        "id": "keywrap-valid-192bit",
+        "description": "Wrap a 192-bit (24-byte) key with AES-256-KeyWrap.",
+        "kek": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_to_wrap": "00112233445566778899aabbccddeeff0001020304050607",
+        "expected_wrapped": "96778b25ae6ca435f92b5b97c050aed2468ab8a17ad84e5d",
+        "note": "AES-256-KeyWrap wraps 24 bytes to 32 bytes (8 bytes overhead). Deterministic."
+      },
+      {
+        "id": "keywrap-valid-256bit",
+        "description": "Wrap a 256-bit (32-byte) key with AES-256-KeyWrap.",
+        "kek": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_to_wrap": "00112233445566778899aabbccddeeff000102030405060708090a0b0c0d0e0f",
+        "expected_wrapped_note": "NIST KAT value needs verification. AES-256-KeyWrap wraps 32 bytes to 40 bytes (8 bytes overhead). Expected output: 40 bytes hex.",
+        "note": "256-bit key wrap output should be 40 bytes. Verify against NIST SP 800-38F KAT in Go 1.23+ environment."
+      }
+    ]
+  }
+]

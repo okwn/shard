@@ -1,0 +1,8 @@
+{
+  "id": "valid-token-value",
+  "description": "API token value encryption",
+  "envelope_hex": "53484152454e563101000100000001000c3f028d3982e04b5a371a1805407ec86107bdb87a79f8445571c75f25bc89dac57696578125d8f71226d02a",
+  "envelope_bytes": 60,
+  "key_version": 1,
+  "plaintext": "6170695f746f6b656e5f76616c7565"
+}

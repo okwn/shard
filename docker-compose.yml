@@ -1,0 +1,23 @@
+# SHARD — Root-level Docker Compose
+#
+# This file provides a top-level compose experience for the monorepo.
+# Development workflows should use `shard-mvp/docker-compose.yml` directly.
+# This file exists for future multi-service orchestration needs.
+
+services:
+
+  # Placeholder for future root-level services.
+  # The primary runnable application lives in shard-mvp/.
+
+  # Example future services:
+  # - A documentation server (docs/)
+  # - A CI runner helper
+  # - Shared infrastructure services
+
+volumes:
+  # Placeholder for future root-level named volumes
+
+networks:
+  default:
+    name: shard-network
+    driver: bridge

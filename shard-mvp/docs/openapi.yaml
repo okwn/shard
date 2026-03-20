@@ -1,0 +1,1446 @@
+openapi: 3.1.0
+info:
+  title: SHARD MVP API
+  version: 0.1.0
+  description: |
+    Team-oriented secrets management API. Provides secure storage, retrieval,
+    and management of secrets with RBAC and audit logging.
+
+    ## Authentication
+    - User authentication: JWT access tokens (15min TTL) + rotating refresh tokens (7 day TTL)
+    - Service tokens: Long-lived opaque tokens with `shd_st_` prefix for machine-to-machine auth
+
+    ## Rate Limiting
+    - Login: 10 requests/minute per email+IP
+    - Sensitive operations (refresh, reveal, create, rotate, token create): 60 requests/minute per actor
+
+    ## Error Format
+    All errors return JSON:
+    ```json
+    {
+      "error": {
+        "code": "error_code",
+        "message": "Human-readable message",
+        "details": {}
+      }
+    }
+    ```
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+  - url: https://api.shard.dev
+    description: Production server
+
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      operationId: healthCheck
+      tags: [System]
+      responses:
+        '200':
+          description: Backend is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  # Authentication endpoints
+  /v1/auth/register:
+    post:
+      summary: Register a user and bootstrap an organization
+      operationId: register
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: "alice@example.com"
+              password: "securepassword123"
+              full_name: "Alice Smith"
+              org_name: "Acme Corp"
+              org_slug: "acme"
+      responses:
+        '201':
+          description: User registered and organization created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/auth/login:
+    post:
+      summary: Log in and receive access plus refresh tokens
+      operationId: login
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: "alice@example.com"
+              password: "securepassword123"
+      responses:
+        '200':
+          description: Login successful, session established
+          headers:
+            Set-Cookie:
+              description: httpOnly refresh token cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/auth/refresh:
+    post:
+      summary: Rotate refresh token and mint a new access token
+      operationId: refresh
+      tags: [Authentication]
+      security: []
+      responses:
+        '200':
+          description: Access token refreshed
+          headers:
+            Set-Cookie:
+              description: httpOnly refresh token cookie (rotated)
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/auth/logout:
+    post:
+      summary: Revoke the active refresh token
+      operationId: logout
+      tags: [Authentication]
+      responses:
+        '204':
+          description: Session revoked, cookie cleared
+        '401':
+          description: No active session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # User context
+  /v1/me:
+    get:
+      summary: Fetch authenticated user context
+      operationId: me
+      tags: [User]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user and memberships
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Invalid or expired access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Organizations
+  /v1/orgs:
+    post:
+      summary: Create a new organization
+      operationId: createOrg
+      tags: [Organizations]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrgRequest'
+            example:
+              name: "New Corp"
+              slug: "new-corp"
+      responses:
+        '201':
+          description: Organization created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized to create organizations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/orgs/{orgId}:
+    get:
+      summary: Get organization details
+      operationId: getOrg
+      tags: [Organizations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      responses:
+        '200':
+          description: Organization details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organization'
+        '404':
+          description: Organization not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/orgs/{orgId}/members:
+    get:
+      summary: List organization members
+      operationId: listMembers
+      tags: [Organizations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      responses:
+        '200':
+          description: List of organization members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  members:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Member'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/orgs/{orgId}/members/{memberId}:
+    patch:
+      summary: Update member role
+      operationId: updateMemberRole
+      tags: [Organizations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+        - $ref: '#/components/parameters/memberId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMemberRoleRequest'
+            example:
+              role: "developer"
+      responses:
+        '200':
+          description: Member role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized to change roles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/orgs/{orgId}/members/invite:
+    post:
+      summary: Invite a user to the organization
+      operationId: inviteMember
+      tags: [Organizations]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteMemberRequest'
+            example:
+              email: "bob@example.com"
+              role: "developer"
+      responses:
+        '201':
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized to invite members
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Projects
+  /v1/orgs/{orgId}/projects:
+    get:
+      summary: List projects in an organization
+      operationId: listProjects
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      responses:
+        '200':
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Create a project
+      operationId: createProject
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+            example:
+              name: "Backend API"
+              slug: "backend-api"
+              description: "Production backend services"
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/projects/{projectId}:
+    patch:
+      summary: Update a project
+      operationId: updateProject
+      tags: [Projects]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Environments
+  /v1/projects/{projectId}/environments:
+    get:
+      summary: List environments in a project
+      operationId: listEnvironments
+      tags: [Environments]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          description: List of environments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  environments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Environment'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Create an environment
+      operationId: createEnvironment
+      tags: [Environments]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEnvironmentRequest'
+            example:
+              name: "Production"
+              slug: "production"
+      responses:
+        '201':
+          description: Environment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Environment'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Secrets
+  /v1/environments/{environmentId}/secrets:
+    get:
+      summary: List secret metadata for an environment
+      operationId: listSecrets
+      tags: [Secrets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/environmentId'
+      responses:
+        '200':
+          description: List of secret metadata (no values)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  secrets:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SecretMetadata'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Create a secret and its first version
+      operationId: createSecret
+      tags: [Secrets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/environmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSecretRequest'
+            example:
+              key: "DATABASE_URL"
+              description: "PostgreSQL connection string"
+              value: "postgres://user:pass@host:5432/db"
+      responses:
+        '201':
+          description: Secret created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretMetadata'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Secret key already exists in this environment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/secrets/{secretId}:
+    delete:
+      summary: Soft delete a secret
+      operationId: deleteSecret
+      tags: [Secrets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/secretId'
+      responses:
+        '204':
+          description: Secret deleted
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Secret not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/secrets/{secretId}/reveal:
+    post:
+      summary: Reveal the latest secret value
+      operationId: revealSecret
+      tags: [Secrets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/secretId'
+      responses:
+        '200':
+          description: Secret value revealed (value is returned in response, NOT logged)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevealedSecret'
+        '403':
+          description: Not authorized to reveal this secret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Secret not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/secrets/{secretId}/versions:
+    get:
+      summary: List all versions of a secret
+      operationId: listSecretVersions
+      tags: [Secrets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/secretId'
+      responses:
+        '200':
+          description: List of secret versions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SecretVersion'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Secret not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Rotate a secret by creating a new version
+      operationId: rotateSecret
+      tags: [Secrets]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/secretId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateSecretRequest'
+            example:
+              value: "postgres://user:newpass@host:5432/db"
+      responses:
+        '201':
+          description: New secret version created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecretMetadata'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Service Tokens
+  /v1/orgs/{orgId}/tokens:
+    get:
+      summary: List service tokens for an organization
+      operationId: listTokens
+      tags: [Tokens]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      responses:
+        '200':
+          description: List of service tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tokens:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ServiceToken'
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      summary: Create a service token
+      operationId: createToken
+      tags: [Tokens]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceTokenRequest'
+            example:
+              name: "ci-deploy-token"
+              role: "developer"
+              project_id: "123e4567-e89b-12d3-a456-426614174000"
+      responses:
+        '201':
+          description: Token created (plaintext shown once only)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedServiceToken'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Not authorized to create tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/tokens/{tokenId}/revoke:
+    post:
+      summary: Revoke a service token
+      operationId: revokeToken
+      tags: [Tokens]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/tokenId'
+      responses:
+        '204':
+          description: Token revoked
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Token not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  # Audit
+  /v1/orgs/{orgId}/audit:
+    get:
+      summary: List recent audit events for an organization
+      operationId: listAudit
+      tags: [Audit]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/orgId'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: List of audit events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEvent'
+                  total:
+                    type: integer
+        '403':
+          description: Not authorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT access token obtained from /v1/auth/login.
+        Tokens expire after 15 minutes.
+        Service tokens use `shd_st_` prefix with the same auth header.
+
+  parameters:
+    orgId:
+      name: orgId
+      in: path
+      required: true
+      description: Organization ID
+      schema:
+        type: string
+        format: uuid
+
+    projectId:
+      name: projectId
+      in: path
+      required: true
+      description: Project ID
+      schema:
+        type: string
+        format: uuid
+
+    environmentId:
+      name: environmentId
+      in: path
+      required: true
+      description: Environment ID
+      schema:
+        type: string
+        format: uuid
+
+    secretId:
+      name: secretId
+      in: path
+      required: true
+      description: Secret ID
+      schema:
+        type: string
+        format: uuid
+
+    memberId:
+      name: memberId
+      in: path
+      required: true
+      description: Member ID
+      schema:
+        type: string
+        format: uuid
+
+    tokenId:
+      name: tokenId
+      in: path
+      required: true
+      description: Token ID
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Error:
+      type: object
+      description: Standard error response
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              description: Machine-readable error code
+              example: validation_error
+            message:
+              type: string
+              description: Human-readable error message
+              example: email is required
+            details:
+              type: object
+              description: Additional error context
+              additionalProperties: true
+
+    RegisterRequest:
+      type: object
+      required: [email, password, full_name, org_name, org_slug]
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address (used for login)
+        password:
+          type: string
+          minLength: 12
+          description: User password (minimum 12 characters)
+        full_name:
+          type: string
+          description: User's display name
+        org_name:
+          type: string
+          description: Organization name
+        org_slug:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+          description: URL-safe organization identifier
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    CreateOrgRequest:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+          description: Organization display name
+        slug:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+          description: URL-safe organization identifier
+
+    UpdateMemberRoleRequest:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [admin, developer, viewer]
+
+    InviteMemberRequest:
+      type: object
+      required: [email, role]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email of user to invite
+        role:
+          type: string
+          enum: [admin, developer, viewer]
+
+    CreateProjectRequest:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+          description: Project display name
+        slug:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+          description: URL-safe project identifier
+        description:
+          type: string
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+
+    CreateEnvironmentRequest:
+      type: object
+      required: [name, slug]
+      properties:
+        name:
+          type: string
+          description: Environment display name (e.g., "Production", "Staging")
+        slug:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9-]*[a-z0-9]$'
+          description: URL-safe environment identifier
+
+    CreateSecretRequest:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+          pattern: '^[A-Z][A-Z0-9_]*$'
+          description: Secret key name (uppercase, alphanumeric, underscore)
+          example: DATABASE_URL
+        description:
+          type: string
+          description: Optional human-readable description
+        value:
+          type: string
+          description: Secret value (encrypted at rest)
+
+    RotateSecretRequest:
+      type: object
+      required: [value]
+      properties:
+        value:
+          type: string
+          description: New secret value
+
+    CreateServiceTokenRequest:
+      type: object
+      required: [name, role]
+      properties:
+        name:
+          type: string
+          description: Human-readable token name
+        role:
+          type: string
+          enum: [admin, developer, viewer]
+          description: Permission level for this token
+        project_id:
+          type: string
+          format: uuid
+          description: Optional project scope (if omitted, token is org-wide)
+        expires_at:
+          type: string
+          format: date-time
+          description: Optional expiration time
+
+    Session:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/Membership'
+        access_token:
+          type: string
+          description: JWT access token (15 min TTL)
+          example: "eyJhbGciOiJIUzI1NiIs..."
+        access_token_expires_at:
+          type: string
+          format: date-time
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Membership:
+      type: object
+      properties:
+        org_id:
+          type: string
+          format: uuid
+        org_slug:
+          type: string
+        org_name:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, developer, viewer]
+        joined_at:
+          type: string
+          format: date-time
+
+    Organization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    Member:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, developer, viewer]
+        joined_at:
+          type: string
+          format: date-time
+
+    Invitation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, developer, viewer]
+        status:
+          type: string
+          enum: [pending, accepted, expired]
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Environment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    SecretMetadata:
+      type: object
+      description: Secret metadata without the value
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        environment_id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          description: Secret key name
+          example: DATABASE_URL
+        description:
+          type: string
+        latest_version:
+          type: integer
+          description: Current version number
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        updated_at:
+          type: string
+          format: date-time
+
+    SecretVersion:
+      type: object
+      description: A specific version of a secret
+      properties:
+        id:
+          type: string
+          format: uuid
+        secret_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          description: Version number
+        key_version:
+          type: integer
+          description: Encryption key version (for key rotation future use)
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+
+    RevealedSecret:
+      type: object
+      description: Secret value revealed in response (value is NOT logged)
+      properties:
+        secret_id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          example: DATABASE_URL
+        value:
+          type: string
+          description: Decrypted secret value
+          example: "postgres://user:pass@host:5432/db"
+        version:
+          type: integer
+          description: Secret version that was revealed
+
+    ServiceToken:
+      type: object
+      description: Service token metadata (plaintext never returned after creation)
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Project scope (null for org-wide)
+        name:
+          type: string
+        prefix:
+          type: string
+          description: Token prefix for identification (last 8 chars shown)
+          example: "shd_st_...a1b2c3d4"
+        role:
+          type: string
+          enum: [admin, developer, viewer]
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    CreatedServiceToken:
+      type: object
+      description: Response when a token is created (plaintext shown once only)
+      properties:
+        token:
+          $ref: '#/components/schemas/ServiceToken'
+        plaintext_token:
+          type: string
+          description: Plaintext token (ONLY returned once, never stored or retrievable)
+          example: "shd_st_v1_abc123...xyz789"
+
+    AuditEvent:
+      type: object
+      description: An audit log entry
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        actor_user_id:
+          type: string
+          format: uuid
+          nullable: true
+        actor_token_id:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+          description: Action performed
+          example: "secret.revealed"
+        resource_type:
+          type: string
+          example: "secret"
+        resource_id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+          nullable: true
+        environment_id:
+          type: string
+          format: uuid
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+          description: Action-specific context (never includes secret values)
+        ip_address:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+tags:
+  - name: System
+    description: Health and status endpoints
+  - name: Authentication
+    description: User registration, login, logout, and token refresh
+  - name: User
+    description: Current user context
+  - name: Organizations
+    description: Organization and membership management
+  - name: Projects
+    description: Project lifecycle management
+  - name: Environments
+    description: Environment management within projects
+  - name: Secrets
+    description: Secret creation, rotation, reveal, and deletion
+  - name: Tokens
+    description: Service token lifecycle
+  - name: Audit
+    description: Audit log access

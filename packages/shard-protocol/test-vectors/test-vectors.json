@@ -1,0 +1,182 @@
+[
+  {
+    "name": "encrypt_decrypt_roundtrip",
+    "description": "Basic encrypt/decrypt roundtrip with AES-256-GCM",
+    "algorithm_id": "0x0001",
+    "key_version": 1,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "plaintext": "48656c6c6f20776f726c6421",
+    "aad": "7365637265743a6162633a7631",
+    "expected_envelope_min_length": 37,
+    "expected_header_bytes": {
+      "magic_hex": "5348415244454e5631",
+      "version_hex": "01",
+      "algorithm_id_hex": "0001",
+      "key_version_hex": "00000001",
+      "nonce_length_hex": "000c"
+    },
+    "notes": [
+      "Nonce is randomly generated — cannot predict exact ciphertext",
+      "Header prefix (bytes 0-16) is deterministic given key version, algorithm, and nonce length",
+      "Full envelope ciphertext varies per Encrypt call due to random nonce"
+    ]
+  },
+  {
+    "name": "empty_plaintext",
+    "description": "Encrypting empty plaintext produces valid envelope",
+    "algorithm_id": "0x0001",
+    "key_version": 1,
+    "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+    "plaintext": "",
+    "aad": "7365637265743a666f6f3a7631",
+    "expected_envelope_min_length": 37,
+    "notes": [
+      "Empty plaintext with AES-GCM produces ciphertext of exactly 16 bytes (tag only, no encrypted bytes)",
+      "Tag is still computed over AAD || CIPHERTEXT || len(CIPHERTEXT)"
+    ]
+  },
+  {
+    "name": "wrong_key_rejected",
+    "description": "Decryption with wrong key returns ErrDecryptionFailed",
+    "algorithm_id": "0x0001",
+    "key_version": 1,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "wrong_key": "1f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100",
+    "plaintext": "test data",
+    "aad": "746573743a616263",
+    "expected_error": "ErrDecryptionFailed",
+    "notes": [
+      "Wrong key causes GCM tag verification to fail",
+      "Error is indistinguishably either wrong key or corrupted ciphertext"
+    ]
+  },
+  {
+    "name": "tampered_ciphertext_rejected",
+    "description": "Modified ciphertext byte causes decryption failure",
+    "algorithm_id": "0x0001",
+    "key_version": 1,
+    "plaintext": "super secret value",
+    "aad": "7365637265743a74657374",
+    "tamper": {
+      "byte_offset_from_end": 1,
+      "xor_value": 0xFF
+    },
+    "expected_error": "ErrDecryptionFailed"
+  },
+  {
+    "name": "wrong_aad_rejected",
+    "description": "Decryption with incorrect AAD returns ErrDecryptionFailed",
+    "algorithm_id": "0x0001",
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "plaintext": "test data",
+    "encrypt_aad": "636f7272656374",
+    "decrypt_aad": "77726f6e67",
+    "expected_error": "ErrDecryptionFailed",
+    "notes": [
+      "AAD mismatch is detected during GCM authentication",
+      "GCM computes GMAC over AAD || CIPHERTEXT || len(CIPHERTEXT)",
+      "Changing AAD changes the authentication tag"
+    ]
+  },
+  {
+    "name": "xchacha20_poly1305_roundtrip",
+    "description": "XChaCha20-Poly1305 encrypt/decrypt roundtrip",
+    "algorithm_id": "0x0002",
+    "key_version": 2,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "plaintext": "48656c6c6f20776f726c6421",
+    "aad": "7365637265743a6162633a7632",
+    "expected_envelope_min_length": 49,
+    "expected_header_nonce_length_hex": "0018",
+    "notes": [
+      "XChaCha20 uses 24-byte nonce (0x18)",
+      "Nonces are randomly generated — cannot predict exact output"
+    ]
+  },
+  {
+    "name": "parse_rejects_wrong_magic",
+    "description": "Parse fails if magic bytes are not SHARDENV",
+    "input_hex": "00000000000000000000000000000000",
+    "expected_error": "ErrMalformedEnvelope"
+  },
+  {
+    "name": "parse_rejects_unknown_version",
+    "description": "Parse fails if version byte is not 1",
+    "input_hex": "5348415244454e56310201000100000001000c",
+    "expected_error": "ErrUnknownVersion"
+  },
+  {
+    "name": "parse_rejects_unknown_algorithm",
+    "description": "Parse fails if algorithm ID is not registered",
+    "input_hex": "5348415244454e563101ffff00000001000c010203040506070809101112",
+    "expected_error": "ErrUnknownAlgorithm"
+  },
+  {
+    "name": "parse_rejects_truncated_envelope",
+    "description": "Parse fails if envelope is shorter than declared nonce length",
+    "input_hex": "5348415244454e563101000100000001000c0102030405",
+    "expected_error": "ErrTruncated"
+  },
+  {
+    "name": "parse_rejects_short_ciphertext",
+    "description": "Parse fails if ciphertext is less than 16 bytes (minimum tag size)",
+    "input_hex": "5348415244454e563101000100000001000c0102030405060708091011120102030405060708",
+    "expected_error": "ErrCiphertextTooShort",
+    "notes": [
+      "16 bytes = minimum ciphertext (just the authentication tag, no encrypted data)"
+    ]
+  },
+  {
+    "name": "parse_rejects_zero_nonce_length",
+    "description": "Parse fails if nonce length is 0",
+    "input_hex": "5348415244454e56310100010000000100000101020304050607080910111213141516",
+    "expected_error": "ErrMalformedNonceLength",
+    "notes": [
+      "Minimum nonce size is 4 bytes (all standard algorithms use >= 12)",
+      "Zero nonce length is invalid for all registered methods"
+    ]
+  },
+  {
+    "name": "key_version_preserved",
+    "description": "Key version from envelope is returned exactly on decryption",
+    "algorithm_id": "0x0001",
+    "key_version": 0xFFFFFFFF,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "plaintext": "test",
+    "aad": "test",
+    "expected_key_version": 0xFFFFFFFF,
+    "notes": [
+      "Key version is stored as uint32 big-endian",
+      "0xFFFFFFFF is the maximum uint32 value"
+    ]
+  },
+  {
+    "name": "key_version_zero_valid",
+    "description": "Key version 0 is a valid value",
+    "algorithm_id": "0x0001",
+    "key_version": 0,
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "plaintext": "test",
+    "aad": "test",
+    "expected_key_version": 0,
+    "notes": [
+      "Key version 0 is valid; application decides if it means 'no key'",
+      "Protocol layer does not interpret or validate key version"
+    ]
+  },
+  {
+    "name": "secret_encryption_workflow",
+    "description": "Realistic workflow: encrypt secret with resource binding",
+    "algorithm_id": "0x0001",
+    "key_version": 3,
+    "key": "carlos_random_32_byte_key_for_testing!!carlos_random_32_byte_key_for_testing!!",
+    "plaintext": "prod-postgres://user:password@host:5432/db",
+    "aad": "secret:4d895595ca-449c-99a1-ad1d1234567890:v3",
+    "expected_key_version": 3,
+    "notes": [
+      "AAD binds the ciphertext to specific resource identity and version",
+      "If AAD is not provided identically during decrypt, decryption fails",
+      "This prevents ciphertext置换 attacks where encrypted secret is swapped"
+    ]
+  }
+]

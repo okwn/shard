@@ -1,0 +1,35 @@
+// Go workspace file for SHARD repository
+// This file enables simultaneous development across multiple Go modules.
+//
+// Usage:
+//   - Run `go work sync` after modifying this file
+//   - All `go` commands will use workspace context automatically
+//   - Use `go work use -r ./path/to/module` to add new modules
+//
+// Without this file, each module must have replace directives.
+// With this file, modules can reference each other directly.
+
+go 1.23
+
+use (
+	./crypto
+	./crypto/methods/aesgcm
+	./crypto/methods/envelope
+	./crypto/methods/keywrap
+	./crypto/methods/registry
+	./crypto/methods/xchacha20poly1305
+	./crypto/methods/all
+	./packages/shard-protocol
+	./packages/shard-sdk-go
+	./shard-mvp/backend
+	./shard-mvp/cli
+)
+
+replace github.com/shardhq/shard-mvp/crypto => ./crypto
+replace github.com/shardhq/shard-mvp/crypto/methods/aesgcm => ./crypto/methods/aesgcm
+replace github.com/shardhq/shard-mvp/crypto/methods/envelope => ./crypto/methods/envelope
+replace github.com/shardhq/shard-mvp/crypto/methods/keywrap => ./crypto/methods/keywrap
+replace github.com/shardhq/shard-mvp/crypto/methods/registry => ./crypto/methods/registry
+replace github.com/shardhq/shard-mvp/crypto/methods/xchacha20poly1305 => ./crypto/methods/xchacha20poly1305
+replace github.com/shardhq/shard-mvp/crypto/methods/all => ./crypto/methods/all
+replace github.com/shardhq/shard-mvp/packages/shard-protocol => ./packages/shard-protocol

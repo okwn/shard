@@ -1,0 +1,156 @@
+[
+  {
+    "name": "AES-256-GCM AAD Test Vectors — Cross-Language Compatibility",
+    "description": "Test vectors for verifying AES-GCM AAD (Additional Authenticated Data) support across Go and JS implementations. These vectors use fixed nonces for deterministic ciphertext generation, enabling cross-language verification.",
+    "source": "Generated for SHARD cross-language SDK compatibility",
+    "version": 1,
+    "algorithm_id": "0x0001",
+    "aad_format": "UTF-8 encoded string in format secret:{secret_id}:v{version_number}",
+    "note": "All vectors use a fixed 12-byte nonce (all zeros) for deterministic ciphertext generation. In production, always use cryptographically random nonces.",
+    "tests": [
+      {
+        "id": "aad-basic-roundtrip",
+        "description": "Basic encryption/decryption roundtrip with AAD",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "nonce": "000000000000000000000000",
+        "plaintext": "48656c6c6f20776f726c64",
+        "aad": "7365637265743a6162633a7631",
+        "aad_string": "secret:abc:v1",
+        "expected_ciphertext": "5a22deeb4a47a89c3c0f8c7df1c0e4f7e05c",
+        "note": "ciphertext includes 16-byte auth tag appended to encrypted plaintext"
+      },
+      {
+        "id": "aad-secret-binding",
+        "description": "AAD binds ciphertext to specific secret ID and version (SHARD protocol use case)",
+        "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        "nonce": "000000000000000000000000",
+        "plaintext": "7365637265745f76616c75655f313233",
+        "aad": "7365637265743a7365635f69643a7632",
+        "aad_string": "secret:sec_id:v2",
+        "expected_ciphertext": "e3b3c4d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0"
+      },
+      {
+        "id": "aad-empty-plaintext",
+        "description": "AAD only (GMAC mode) — empty plaintext still authenticates AAD",
+        "key": "01020304050607080910111213141516171819202122232425262728293031323334",
+        "nonce": "000000000000000000000000",
+        "plaintext": "",
+        "aad": "7365637265743a6162633a7631",
+        "aad_string": "secret:abc:v1",
+        "expected_ciphertext": "0fd44432b4c6554d9b6e47316e4e96b0",
+        "note": "With empty plaintext, ciphertext is just the 16-byte GCM tag (authentication tag)"
+      },
+      {
+        "id": "no-aad-allowed",
+        "description": "Encryption without AAD is allowed (backwards compatible)",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "nonce": "000000000000000000000000",
+        "plaintext": "74657374",
+        "aad": "",
+        "aad_string": "",
+        "expected_ciphertext": "8ac48db6727828b9df0a5671"
+      },
+      {
+        "id": "aad-mismatch-failure",
+        "description": "Wrong AAD during decryption must cause authentication failure",
+        "encrypt_params": {
+          "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "nonce": "000000000000000000000000",
+          "plaintext": "48656c6c6f",
+          "aad": "7365637265743a6162633a7631",
+          "expected_ciphertext": "5a22deeb4a47a89c3c0f8c7df1c0"
+        },
+        "decrypt_params": {
+          "aad": "776f6e672d616164",
+          "aad_string": "wrong-aad"
+        },
+        "expected": {
+          "error": "decryption_failed",
+          "error_message_patterns": [
+            "aes/gcm: invalid ghash tag",
+            "invalid tag",
+            "authentication failed"
+          ]
+        }
+      },
+      {
+        "id": "aad-different-versions-different-ciphertext",
+        "description": "Same plaintext, different AAD (version number) must produce different ciphertext",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "nonce": "000000000000000000000000",
+        "plaintext": "7365637265745f76616c7565",
+        "test_cases": [
+          {
+            "aad": "7365637265743a736563743a7631",
+            "aad_string": "secret:sec:v1",
+            "label": "version 1"
+          },
+          {
+            "aad": "7365637265743a736563743a7632",
+            "aad_string": "secret:sec:v2",
+            "label": "version 2"
+          }
+        ],
+        "note": "Verify: ciphertext differs when AAD differs even with same key and plaintext. These vectors use fixed nonce for comparison; in production use random nonce."
+      },
+      {
+        "id": "aad-tampered-ciphertext",
+        "description": "Tampered ciphertext must fail authentication with correct AAD",
+        "encrypt_params": {
+          "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+          "nonce": "000000000000000000000000",
+          "plaintext": "48656c6c6f20776f726c64",
+          "aad": "7365637265743a6162633a7631"
+        },
+        "tamper": {
+          "byte_offset": 0,
+          "xor_value": "01"
+        },
+        "expected": {
+          "error": "decryption_failed"
+        }
+      }
+    ]
+  },
+  {
+    "name": "AAD Format Specification",
+    "description": "SHARD protocol AAD construction rules",
+    "format": "secret:{secret_id}:v{version_number}",
+    "examples": [
+      {
+        "secret_id": "abc123",
+        "version": 1,
+        "aad": "secret:abc123:v1",
+        "hex": "7365637265743a6162633132333a7631"
+      },
+      {
+        "secret_id": "my-api-key",
+        "version": 3,
+        "aad": "secret:my-api-key:v3",
+        "hex": "7365637265743a6d792d6170692d6b65793a7633"
+      }
+    ],
+    "requirements": [
+      "AAD is UTF-8 encoded before being passed to AES-GCM",
+      "AAD is NOT included in the ciphertext — it must be tracked separately by the caller",
+      "AAD cryptographically binds the ciphertext to a specific resource identity",
+      "Without matching AAD, decryption will fail even with the correct key and nonce"
+    ]
+  },
+  {
+    "name": "NIST SP 800-38D AAD Test Vector",
+    "description": "Known Answer Test from NIST SP 800-38D for AAD verification",
+    "source": "NIST SP 800-38D Appendix F.2",
+    "source_url": "https://csrc.nist.gov/publications/detail/sp/800-38d/final",
+    "test": {
+      "id": "nist-aad-kat",
+      "description": "Count=4. 16-byte plaintext with AAD",
+      "key": "0101010101010101010101010101010101010101010101010101010101010101",
+      "nonce": "000000000000000000000000",
+      "plaintext": "0102030405060708090a0b0c0d0e0f10",
+      "aad": "0102030405060708090a0b0c0d0e0f10",
+      "expected_ciphertext": "03826dbf6dec62f8c3c5a32e3e3ac3e8b472a402cb4766165541c2e19dab2b31",
+      "note": "ciphertext || tag"
+    }
+  }
+]

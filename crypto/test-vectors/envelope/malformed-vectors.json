@@ -1,0 +1,127 @@
+[
+  {
+    "name": "Envelope V1 — Malformed Input Vectors",
+    "description": "Test vectors for envelope parsing robustness. Each case describes a malformed input and the expected error from Parse() or Decrypt(). These verify security boundaries are enforced.",
+    "version": 1,
+    "method": "all",
+    "method_id": "any",
+    "tests": [
+      {
+        "id": "too-short-1",
+        "description": "Only magic bytes — too short for any header field.",
+        "input_hex": "53484152454e5631",
+        "expected_error": "envelope: malformed",
+        "notes": "Minimum envelope size is HeaderPrefixSize(17) + 16(min ciphertext). At 8 bytes, even the magic can be read but version/nonceLen cannot."
+      },
+      {
+        "id": "too-short-2",
+        "description": "Magic + version but no algorithm ID.",
+        "input_hex": "53484152454e563101",
+        "expected_error": "envelope: malformed"
+      },
+      {
+        "id": "too-short-3",
+        "description": "Header present (17 bytes) but no ciphertext.",
+        "input_hex": "53484152454e563101000100000001000c",
+        "expected_error": "envelope: ciphertext too short",
+        "notes": "Header is 17 bytes. NonceLen=12, so nonce occupies bytes 17-28. No ciphertext remains (need at least 16 bytes for tag)."
+      },
+      {
+        "id": "wrong-magic-zeros",
+        "description": "All-zero magic bytes.",
+        "input_hex": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "expected_error": "envelope: wrong magic bytes"
+      },
+      {
+        "id": "wrong-magic-shardv2",
+        "description": "SHARD-ENV-V2 magic (old 16-byte format).",
+        "input_hex": "53484152442d454e562d563200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "expected_error": "envelope: wrong magic bytes"
+      },
+      {
+        "id": "wrong-magic-random",
+        "description": "Random non-matching bytes.",
+        "input_hex": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        "expected_error": "envelope: wrong magic bytes"
+      },
+      {
+        "id": "unknown-version-2",
+        "description": "Version field = 2 (unsupported).",
+        "input_hex": "53484152454e563102000100000001000c000102030405060708090a0b0c0d0e0f1011121314151617",
+        "expected_error": "envelope: unsupported version"
+      },
+      {
+        "id": "unknown-version-255",
+        "description": "Version field = 255.",
+        "input_hex": "53484152454e5631ff000100000001000c000102030405060708090a0b0c0d0e0f1011121314151617",
+        "expected_error": "envelope: unsupported version"
+      },
+      {
+        "id": "unknown-algorithm-ffff",
+        "description": "Algorithm ID = 0xFFFF (not registered).",
+        "input_hex": "53484152454e563101ffff00000001000c000102030405060708090a0b0c0d0e0f1011121314151617",
+        "expected_error": "envelope: unknown algorithm ID"
+      },
+      {
+        "id": "unknown-algorithm-zero",
+        "description": "Algorithm ID = 0x0000.",
+        "input_hex": "53484152454e56310100000000000001000c000102030405060708090a0b0c0d0e0f1011121314151617",
+        "expected_error": "envelope: unknown algorithm ID"
+      },
+      {
+        "id": "nonce-len-zero",
+        "description": "NonceLen = 0 but ciphertext requires authentication tag.",
+        "input_hex": "53484152454e563101000100000000000000000102030405060708090a0b0c0d0e0f1011121314151617",
+        "expected_error": "envelope: nonce length outside valid range",
+        "notes": "NonceLen 0 is below MinNonceLen (12). AEAD methods require nonces."
+      },
+      {
+        "id": "nonce-len-11",
+        "description": "NonceLen = 11 (below 12-byte minimum).",
+        "input_hex": "53484152454e56310100010000000b0000000102030405060708090a0b0c0d0e0f1011121314151617",
+        "expected_error": "envelope: nonce length outside valid range"
+      },
+      {
+        "id": "nonce-len-33",
+        "description": "NonceLen = 33 (above 32-byte maximum).",
+        "input_hex": "53484152454e563101000100000021000c01020304050607080910111213141516171819202122232425262728293031323334",
+        "expected_error": "envelope: nonce length outside valid range"
+      },
+      {
+        "id": "truncated-nonce",
+        "description": "NonceLen=12 declared but only 5 nonce bytes present.",
+        "input_hex": "53484152454e563101000100000001000c0102030405",
+        "expected_error": "envelope: truncated data",
+        "notes": "Header declares NonceLen=12 (bytes 17-28) but only 5 bytes follow. Truncated at byte 22."
+      },
+      {
+        "id": "ciphertext-too-short-no-tag",
+        "description": "Exactly header + full nonce but no tag bytes.",
+        "input_hex": "53484152454e563101000100000001000c010203040506070809101112",
+        "expected_error": "envelope: ciphertext too short",
+        "notes": "Header(17) + Nonce(12) = 29 bytes. Tag is 16 bytes minimum. Zero ciphertext bytes present after nonce."
+      },
+      {
+        "id": "ciphertext-truncated",
+        "description": "Nonce present, ciphertext present but only 8 bytes (no full tag).",
+        "input_hex": "53484152454e563101000100000001000c0102030405060708091011120102030405060708",
+        "expected_error": "envelope: ciphertext too short",
+        "notes": "After nonce (bytes 17-28), only 8 bytes remain. Tag needs 16 bytes."
+      },
+      {
+        "id": "valid-header-wrong-tag",
+        "description": "Well-formed header and nonce, but ciphertext is all zeros (tag mismatch).",
+        "input_hex": "53484152454e563101000100000001000c010203040506070809101112000000000000000000000000000000000000000000000000",
+        "expected_error": "authentication failed",
+        "notes": "Parsing succeeds but AEAD authentication fails. Go crypto cipher returns 'ciphertext: authentication failed'. Security: no secret data leaked in error message."
+      },
+      {
+        "id": "keywrap-wrong-kek",
+        "description": "Valid keywrap envelope decrypted with wrong KEK.",
+        "input_hex": "53484152454e563101000300000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "expected_error": "keywrap: integrity check failed",
+        "notes": "AES-KeyWrap integrity check (ICV verification) fails when KEK is wrong. The A6A6A6A6A6A6A6A6 IV at start of ciphertext does not verify."
+      }
+    ]
+  }
+]

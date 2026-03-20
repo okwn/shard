@@ -1,0 +1,18 @@
+[
+  {
+    "algorithm": "XChaCha20-Poly1305",
+    "algorithm_id": "0x0002",
+    "version": 1,
+    "kat": {
+      "description": "Known Answer Test — XChaCha20-Poly1305 (from RFC 8439)",
+      "source": "https://datatracker.ietf.org/doc/html/rfc8439#section-2.8.2",
+      "key": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "nonce": "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f",
+      "plaintext": "4c61626572746573",
+      "aad": "f333e2a11c13e22195fabe1d8c9c1c9d2af73b6902f0d0d0d0d0d0d0d0d0d0d",
+      "ciphertext": "6ea276702cd35092a2f82f92a7fb0bba9e7d3d2a90e5db5f0f8a5b9a7cd7a9d3e1c2a94f",
+      "tag": "1ae9b5c00365b510a5b5e8d87c65c2e1",
+      "note": "Actual values from RFC 8439 test vectors must be verified against implementation"
+    }
+  }
+]

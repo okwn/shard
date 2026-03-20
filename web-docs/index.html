@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHARD — Secrets Management Platform</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230a0a0f' width='100' height='100' rx='20'/><path d='M50 20 L70 35 L70 55 L50 80 L30 55 L30 35 Z' fill='none' stroke='%234f8aff' stroke-width='4'/><circle cx='50' cy='48' r='8' fill='%234f8aff'/></svg>">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="#hero" class="logo">
+                <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
+                    <path d="M50 10 L80 30 L80 60 L50 90 L20 60 L20 30 Z" stroke="#4f8aff" stroke-width="5" fill="none"/>
+                    <circle cx="50" cy="45" r="10" fill="#4f8aff"/>
+                </svg>
+                <span>SHARD</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            <a href="#overview" class="nav-link" data-section="overview">Overview</a>
+            <a href="#architecture" class="nav-link" data-section="architecture">Architecture</a>
+            <a href="#encryption" class="nav-link" data-section="encryption">Encryption Model</a>
+            <a href="#crypto-methods" class="nav-link" data-section="crypto-methods">Crypto Methods</a>
+            <a href="#protocol" class="nav-link" data-section="protocol">Protocol</a>
+            <a href="#sdks" class="nav-link" data-section="sdks">SDKs</a>
+            <a href="#lifecycle" class="nav-link" data-section="lifecycle">Secret Lifecycle</a>
+            <a href="#installation" class="nav-link" data-section="installation">Installation</a>
+            <a href="#repo-structure" class="nav-link" data-section="repo-structure">Repository</a>
+            <a href="#roadmap" class="nav-link" data-section="roadmap">Roadmap</a>
+            <a href="#security" class="nav-link" data-section="security">Security</a>
+        </div>
+        <div class="sidebar-footer">
+            <a href="https://github.com/shardhq/shard" class="github-link" target="_blank">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                </svg>
+                View on GitHub
+            </a>
+        </div>
+    </nav>
+
+    <!-- Mobile Header -->
+    <header class="mobile-header" id="mobileHeader">
+        <a href="#hero" class="logo">
+            <svg width="24" height="24" viewBox="0 0 100 100" fill="none">
+                <path d="M50 10 L80 30 L80 60 L50 90 L20 60 L20 30 Z" stroke="#4f8aff" stroke-width="5" fill="none"/>
+                <circle cx="50" cy="45" r="10" fill="#4f8aff"/>
+            </svg>
+            <span>SHARD</span>
+        </a>
+        <button class="menu-toggle" id="menuToggle">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="content" id="mainContent">
+        <!-- Hero -->
+        <section id="hero" class="hero-section">
+            <div class="hero-glow"></div>
+            <div class="hero-badge">Security · Encryption · Protocol</div>
+            <h1>SHARD</h1>
+            <p class="hero-subtitle">Secrets management for teams that take security seriously — without the enterprise complexity.</p>
+            <p class="hero-description">
+                Encrypted secret storage, protocol-driven cryptographic foundations, and reusable SDKs 
+                for modern infrastructure teams. Built on Go, React, and a commitment to security-first design.
+            </p>
+            <div class="hero-cta">
+                <a href="#installation" class="btn btn-primary">Get Started</a>
+                <a href="https://github.com/shardhq/shard" class="btn btn-secondary" target="_blank">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                    View README
+                </a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-value">AES-256-GCM</span>
+                    <span class="stat-label">Encryption</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">3</span>
+                    <span class="stat-label">SDK Layers</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-value">v1</span>
+                    <span class="stat-label">Protocol</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Overview -->
+        <section id="overview" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">01</span>
+                <h2>Overview</h2>
+            </div>
+            <p class="section-intro">
+                SHARD is a layered platform combining a runnable secrets vault, a versioned encryption protocol, 
+                and first-party SDKs. Each layer is designed to stand alone or work together.
+            </p>
+
+            <div class="feature-grid">
+                <div class="feature-card glass">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f8aff" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2"/>
+                            <path d="M7 11V7a5 5 0 0110 0v4"/>
+                        </svg>
+                    </div>
+                    <h3>SHARD Vault</h3>
+                    <p>A complete secrets management application. Encrypted storage, RBAC, audit logs, service tokens, and a React frontend with a Go backend API.</p>
+                    <ul>
+                        <li>Organizations, projects, environments</li>
+                        <li>Secret versioning with immutable history</li>
+                        <li>On-demand reveal with explicit audit</li>
+                        <li>Docker Compose for local development</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card glass">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f8aff" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                    </div>
+                    <h3>SHARD Protocol</h3>
+                    <p>A versioned, algorithm-agnostic encryption envelope specification. Self-describing binary format with explicit algorithm IDs and method registry.</p>
+                    <ul>
+                        <li>Magic bytes + version + algorithm ID</li>
+                        <li>Key version tracking for rotation</li>
+                        <li>Method registry for extensibility</li>
+                        <li>Designed for wire and storage</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card glass">
+                    <div class="feature-icon">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4f8aff" stroke-width="2">
+                            <polyline points="16 18 22 12 16 6"/>
+                            <polyline points="8 6 2 12 8 18"/>
+                        </svg>
+                    </div>
+                    <h3>SHARD SDKs</h3>
+                    <p>First-party SDKs for Go and TypeScript. Built on the shared crypto library for cross-language consistency.</p>
+                    <ul>
+                        <li>Typed API clients</li>
+                        <li>Cryptographic primitives</li>
+                        <li>Key ring management</li>
+                        <li>Envelope format support</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Architecture -->
+        <section id="architecture" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">02</span>
+                <h2>Architecture</h2>
+            </div>
+            <p class="section-intro">
+                The system is organized into clear layers: a React frontend, a Go backend API, shared cryptographic libraries, 
+                and typed SDKs that consume the same foundations.
+            </p>
+
+            <div class="arch-diagram glass">
+                <div class="arch-layer">
+                    <div class="arch-label">Client Layer</div>
+                    <div class="arch-nodes">
+                        <div class="arch-node">React UI</div>
+                        <div class="arch-node">Go SDK</div>
+                        <div class="arch-node">JS/TS SDK</div>
+                    </div>
+                </div>
+                <div class="arch-connector">
+                    <svg width="2" height="40" viewBox="0 0 2 40">
+                        <line x1="1" y1="0" x2="1" y2="40" stroke="#4f8aff" stroke-width="2" stroke-dasharray="4 4"/>
+                    </svg>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-label">Backend Services</div>
+                    <div class="arch-nodes">
+                        <div class="arch-node highlight">Go HTTP API</div>
+                    </div>
+                </div>
+                <div class="arch-connector">
+                    <svg width="2" height="40" viewBox="0 0 2 40">
+                        <line x1="1" y1="0" x2="1" y2="40" stroke="#4f8aff" stroke-width="2" stroke-dasharray="4 4"/>
+                    </svg>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-label">Core Services</div>
+                    <div class="arch-nodes">
+                        <div class="arch-node">Crypto Service</div>
+                        <div class="arch-node">RBAC</div>
+                        <div class="arch-node">Audit Service</div>
+                    </div>
+                </div>
+                <div class="arch-connector">
+                    <svg width="2" height="40" viewBox="0 0 2 40">
+                        <line x1="1" y1="0" x2="1" y2="40" stroke="#4f8aff" stroke-width="2" stroke-dasharray="4 4"/>
+                    </svg>
+                </div>
+                <div class="arch-layer">
+                    <div class="arch-label">Storage</div>
+                    <div class="arch-nodes">
+                        <div class="arch-node">PostgreSQL</div>
+                        <div class="arch-node">Redis</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="two-col">
+                <div class="col-text">
+                    <h3>Backend</h3>
+                    <p>
+                        The Go backend exposes a RESTful JSON API at <code>/v1/</code>. 
+                        All authorization is enforced server-side — the React frontend is untrusted.
+                    </p>
+                    <p>
+                        Business logic lives in service packages: <code>secrets</code>, <code>auth</code>, 
+                        <code>rbac</code>, <code>audit</code>, <code>orgs</code>, <code>projects</code>, <code>tokens</code>.
+                    </p>
+                </div>
+                <div class="col-text">
+                    <h3>Storage</h3>
+                    <p>
+                        PostgreSQL stores all persistent data: users, organizations, projects, environments, 
+                        secrets (ciphertext only), secret versions, and audit logs.
+                    </p>
+                    <p>
+                        Redis backs rate limiting on sensitive endpoints (login, refresh, reveal) and 
+                        provides distributed locking for token rotation.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Encryption Model -->
+        <section id="encryption" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">03</span>
+                <h2>Encryption Model</h2>
+            </div>
+            <p class="section-intro">
+                Secret values are encrypted before touching the database. The database only ever stores ciphertext.
+            </p>
+
+            <div class="callout callout-warning">
+                <strong>Important:</strong> The current MVP uses direct encryption with a single master key. 
+                Future versions will support KEK/DEK with key wrapping for production key rotation workflows.
+            </div>
+
+            <div class="crypto-flow">
+                <div class="flow-step glass">
+                    <span class="step-num">1</span>
+                    <div class="step-content">
+                        <h4>Secret Value</h4>
+                        <code>postgres://user:pass@host:5432/db</code>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step glass">
+                    <span class="step-num">2</span>
+                    <div class="step-content">
+                        <h4>AAD Construction</h4>
+                        <code>secret:{id}:v{version}</code>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step glass">
+                    <span class="step-num">3</span>
+                    <div class="step-content">
+                        <h4>AES-256-GCM Encrypt</h4>
+                        <code>nonce(12) + ciphertext + tag(16)</code>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step glass">
+                    <span class="step-num">4</span>
+                    <div class="step-content">
+                        <h4>Store in PostgreSQL</h4>
+                        <code>ciphertext BYTEA, nonce BYTEA, key_version INTEGER</code>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Additional Authenticated Data (AAD)</h3>
+            <p>
+                AAD cryptographically binds each ciphertext to its secret identity. The format is 
+                <code>secret:{secret_id}:v{version}</code>. If the AAD doesn't match during decryption, 
+                authentication fails — preventing ciphertext from being moved between secrets or versions.
+            </p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span>Go</span>
+                </div>
+                <pre><code>func buildAAD(secretID string, version int32) string {
+    return fmt.Sprintf("secret:%s:v%d", secretID, version)
+}
+
+// Result: "secret:sec_abc123:v1"</code></pre>
+            </div>
+
+            <h3>MVP vs. Future: Key Wrapping</h3>
+            <p>
+                The MVP uses a single master key for all secrets. Future versions will introduce 
+                a KEK/DEK model where a key stored in Vault Transit or AWS KMS wraps per-org DEKs. 
+                This enables rotation without re-encrypting all secrets.
+            </p>
+
+            <div class="two-col">
+                <div class="col-card glass">
+                    <h4>MVP: Direct Encryption</h4>
+                    <ul>
+                        <li>Single master key</li>
+                        <li>Master key from environment variable</li>
+                        <li>Key rotation requires re-encrypting all secrets</li>
+                        <li>Acceptable for MVP and local development</li>
+                    </ul>
+                </div>
+                <div class="col-card glass">
+                    <h4>Future: KEK/DEK Wrapping</h4>
+                    <ul>
+                        <li>Per-org DEKs wrapped by KMS-hosted KEK</li>
+                        <li>Rotation re-wraps DEKs only</li>
+                        <li>Secrets never re-encrypted</li>
+                        <li>Design documented in crypto/spec/</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Crypto Methods -->
+        <section id="crypto-methods" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">04</span>
+                <h2>Crypto Methods</h2>
+            </div>
+            <p class="section-intro">
+                All cryptographic implementations live in <code>crypto/methods/</code>. Each method 
+                implements shared interfaces and exposes metadata through a registry.
+            </p>
+
+            <div class="methods-table">
+                <div class="method-row glass">
+                    <div class="method-id">0x0001</div>
+                    <div class="method-info">
+                        <h4>AES-256-GCM</h4>
+                        <p>Primary AEAD cipher. 12-byte nonce, 16-byte auth tag. Used in MVP.</p>
+                    </div>
+                    <div class="method-status">✅ MVP</div>
+                </div>
+                <div class="method-row glass">
+                    <div class="method-id">0x0002</div>
+                    <div class="method-info">
+                        <h4>XChaCha20-Poly1305</h4>
+                        <p>Stream cipher for constrained environments. 24-byte nonce, 16-byte tag.</p>
+                    </div>
+                    <div class="method-status">✅ Implemented</div>
+                </div>
+                <div class="method-row glass">
+                    <div class="method-id">0x0003</div>
+                    <div class="method-info">
+                        <h4>AES-256-KeyWrap</h4>
+                        <p>Deterministic key encryption. No nonce. 8-byte integrity tag. For KEK/DEK.</p>
+                    </div>
+                    <div class="method-status">⚠️ Experimental (JS)</div>
+                </div>
+            </div>
+
+            <h3>Interface Requirements</h3>
+            <p>Each method must implement these interfaces:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span>Go Interface</span>
+                </div>
+                <pre><code>type Method interface {
+    Info() Info  // Returns method metadata
+    NewEncrypter(key []byte) (Encrypter, error)
+    NewDecrypter(key []byte) (Decrypter, error)
+    NewSealerUnsealer(key []byte) (SealerUnsealer, error)
+}
+
+type Info struct {
+    ID        ID        // uint16 method ID
+    Name      string    // "AES-256-GCM"
+    Noncesize NonceSize // 12 for GCM
+    Tagsize   TagSize   // 16 for GCM
+    Keysize   KeySize   // 32 for AES-256
+}</code></pre>
+            </div>
+
+            <h3>Method Structure</h3>
+            <div class="code-block">
+                <div class="code-header">
+                    <span>Directory Layout</span>
+                </div>
+                <pre><code>crypto/methods/
+├── aesgcm/
+│   ├── aead.go        # AES-GCM implementation + Register()
+│   └── aead_test.go
+├── xchacha20poly1305/
+│   ├── aead.go
+│   └── aead_test.go
+├── keywrap/
+│   ├── keywrap.go
+│   └── keywrap_test.go
+├── envelope/
+│   ├── envelope.go    # SHARD envelope format
+│   └── envelope_test.go
+├── registry/
+│   └── registry.go     # Global method registry
+└── all/
+    └── all.go          # Registers all methods</code></pre>
+            </div>
+
+            <h3>Adding a New Method</h3>
+            <ol class="step-list">
+                <li>Create <code>crypto/methods/&lt;name&gt;/aead.go</code></li>
+                <li>Implement <code>Info()</code>, <code>NewEncrypter()</code>, <code>NewDecrypter()</code>, <code>NewSealerUnsealer()</code></li>
+                <li>Add <code>Register()</code> calling <code>registry.MustRegister()</code></li>
+                <li>Register in <code>methods/all/all.go</code></li>
+                <li>Add test vectors in <code>crypto/test-vectors/&lt;name&gt;/</code></li>
+                <li>Update SDKs to support the new algorithm</li>
+            </ol>
+        </section>
+
+        <!-- Protocol -->
+        <section id="protocol" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">05</span>
+                <h2>Protocol</h2>
+            </div>
+            <p class="section-intro">
+                The SHARD envelope is a self-describing binary format for wire transmission. 
+                It embeds algorithm ID, key version, and nonce alongside the ciphertext.
+            </p>
+
+            <h3>Envelope Format</h3>
+            <table class="format-table">
+                <thead>
+                    <tr>
+                        <th>Offset</th>
+                        <th>Size</th>
+                        <th>Field</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>0</td><td>8</td><td>Magic</td><td>[8]byte</td><td><code>SHARDENV</code> (0x5348415244454E56)</td></tr>
+                    <tr><td>8</td><td>1</td><td>Version</td><td>uint8</td><td>Always 1</td></tr>
+                    <tr><td>9</td><td>2</td><td>Algorithm ID</td><td>uint16</td><td>0x0001=AES-GCM, 0x0002=XChaCha20, 0x0003=KeyWrap</td></tr>
+                    <tr><td>11</td><td>4</td><td>Key Version</td><td>uint32</td><td>Caller-supplied; opaque to protocol</td></tr>
+                    <tr><td>15</td><td>2</td><td>Nonce Length</td><td>uint16</td><td>Method-dependent (12 for GCM, 24 for XChaCha20)</td></tr>
+                    <tr><td>17</td><td>N</td><td>Nonce</td><td>[N]byte</td><td>Cryptographic nonce</td></tr>
+                    <tr><td>17+N</td><td>M</td><td>Ciphertext</td><td>[M]byte</td><td>AEAD output: encrypted data + 16-byte auth tag</td></tr>
+                </tbody>
+            </table>
+
+            <div class="callout">
+                <strong>Header size:</strong> 17 bytes (magic 8 + version 1 + algo ID 2 + key version 4 + nonce length 2)
+            </div>
+
+            <h3>Envelope Sizes</h3>
+            <table class="format-table">
+                <thead>
+                    <tr><th>Method</th><th>Header</th><th>Nonce</th><th>Tag</th><th>Total Overhead</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>AES-256-GCM</td><td>17</td><td>12</td><td>16</td><td>45 bytes</td></tr>
+                    <tr><td>XChaCha20-Poly1305</td><td>17</td><td>24</td><td>16</td><td>57 bytes</td></tr>
+                    <tr><td>AES-256-KeyWrap</td><td>17</td><td>0</td><td>8</td><td>25 bytes</td></tr>
+                </tbody>
+            </table>
+
+            <h3>MVP Storage vs. Wire Format</h3>
+            <p>
+                The MVP stores secrets with separate <code>ciphertext</code>, <code>nonce</code>, and <code>key_version</code> 
+                columns in PostgreSQL. This is simpler for the single-master-key model. The envelope format is used for 
+                wire transmission (SDK ↔ API) and is designed to support future key-wrapped storage without API changes.
+            </p>
+
+            <div class="two-col">
+                <div class="col-card glass">
+                    <h4>MVP: Separate DB Columns</h4>
+                    <pre><code>secret_versions:
+  ciphertext  BYTEA
+  nonce      BYTEA  -- 12 bytes
+  key_version INTEGER  -- always 1</code></pre>
+                </div>
+                <div class="col-card glass">
+                    <h4>Envelope: Wire Format</h4>
+                    <pre><code>header(17) + nonce(N) + ciphertext(M)
+-- Full self-describing format
+-- Used for API responses
+-- Future key-wrapped storage</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- SDKs -->
+        <section id="sdks" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">06</span>
+                <h2>SDKs</h2>
+            </div>
+            <p class="section-intro">
+                First-party SDKs built on the shared cryptographic library. Each SDK is independent 
+                but shares the same protocol and crypto foundations.
+            </p>
+
+            <div class="sdk-grid">
+                <div class="sdk-card glass">
+                    <div class="sdk-header">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4f8aff" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                            <path d="M2 17l10 5 10-5"/>
+                            <path d="M2 12l10 5 10-5"/>
+                        </svg>
+                        <h3>Go SDK</h3>
+                    </div>
+                    <code class="sdk-import">github.com/shardhq/shard-sdk-go</code>
+                    <ul>
+                        <li>Full API client: organizations, projects, secrets, tokens, audit</li>
+                        <li>Cryptographic primitives via shared crypto library</li>
+                        <li>Envelope format support</li>
+                        <li>Key ring for key management</li>
+                    </ul>
+                    <div class="sdk-status">
+                        <span class="status-badge">v0.1.0</span>
+                        <span class="status-note">API + Crypto</span>
+                    </div>
+                </div>
+
+                <div class="sdk-card glass">
+                    <div class="sdk-header">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4f8aff" stroke-width="2">
+                            <path d="M16 18l6-6-6-6"/>
+                            <path d="M8 6l-6 6 6 6"/>
+                        </svg>
+                        <h3>JS/TS SDK</h3>
+                    </div>
+                    <code class="sdk-import">@shardhq/sdk-js</code>
+                    <ul>
+                        <li>TypeScript API client</li>
+                        <li>@noble/ciphers for AES-GCM, XChaCha20-Poly1305, KeyWrap</li>
+                        <li>@noble/hashes for HKDF key derivation</li>
+                        <li>Full AAD support</li>
+                    </ul>
+                    <div class="sdk-status">
+                        <span class="status-badge">v0.1.0</span>
+                        <span class="status-note">API + Crypto</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3>SDK Architecture</h3>
+            <p>Each SDK follows the same layered architecture:</p>
+
+            <div class="code-block">
+                <div class="code-header">
+                    <span>Layered Design</span>
+                </div>
+                <pre><code>┌─────────────────────────────────┐
+│  Application Code              │
+├─────────────────────────────────┤
+│  High-Level API (SDK client)   │  Organizations, Secrets, Tokens
+├─────────────────────────────────┤
+│  Protocol Layer                 │  Envelope parse/serialize, Method IDs
+├─────────────────────────────────┤
+│  Crypto Primitives              │  AES-GCM encrypt/decrypt, KeyRing
+├─────────────────────────────────┤
+│  SHARD Crypto Library (crypto/)  │  Authoritative implementations
+└─────────────────────────────────┘</code></pre>
+            </div>
+
+            <div class="callout callout-info">
+                <strong>Cross-Language Consistency:</strong> Both SDKs use the same crypto library 
+                (Go implementation for Go SDK; noble/ciphers for JS SDK) and the same envelope format 
+                specification. Test vectors in <code>crypto/test-vectors/</code> are used to verify 
+                cross-language compatibility.
+            </div>
+        </section>
+
+        <!-- Secret Lifecycle -->
+        <section id="lifecycle" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">07</span>
+                <h2>Secret Lifecycle</h2>
+            </div>
+            <p class="section-intro">
+                Every secret follows a defined lifecycle: created encrypted, versioned on rotation, 
+                revealed on-demand, and logged on every sensitive action.
+            </p>
+
+            <div class="lifecycle-timeline">
+                <div class="timeline-item glass">
+                    <div class="timeline-marker">1</div>
+                    <div class="timeline-content">
+                        <h4>Create</h4>
+                        <p>User submits secret key and value. Backend encrypts with AES-256-GCM using AAD binding. First version inserted as immutable record.</p>
+                        <code class="timeline-code">POST /v1/secrets → 201 Created</code>
+                    </div>
+                </div>
+                <div class="timeline-item glass">
+                    <div class="timeline-marker">2</div>
+                    <div class="timeline-content">
+                        <h4>List (Masked)</h4>
+                        <p>Secret list returns metadata only. No plaintext values exposed. Users with Viewer role can list without revealing.</p>
+                        <code class="timeline-code">GET /v1/secrets → [{id, key, version}]</code>
+                    </div>
+                </div>
+                <div class="timeline-item glass">
+                    <div class="timeline-marker">3</div>
+                    <div class="timeline-content">
+                        <h4>Reveal</h4>
+                        <p>Dedicated reveal endpoint. Requires Developer role or higher. Decryption happens in-memory. Audit log written.</p>
+                        <code class="timeline-code">POST /v1/secrets/:id/reveal → {key, value, version}</code>
+                    </div>
+                </div>
+                <div class="timeline-item glass">
+                    <div class="timeline-marker">4</div>
+                    <div class="timeline-content">
+                        <h4>Rotate</h4>
+                        <p>New version created with new ciphertext. Previous versions remain accessible. AAD includes new version number.</p>
+                        <code class="timeline-code">POST /v1/secrets/:id/versions → new version</code>
+                    </div>
+                </div>
+                <div class="timeline-item glass">
+                    <div class="timeline-marker">5</div>
+                    <div class="timeline-content">
+                        <h4>Delete</h4>
+                        <p>Soft delete. Secret archived but not destroyed. All versions retained. Audit log written.</p>
+                        <code class="timeline-code">DELETE /v1/secrets/:id → 204</code>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Audit Events</h3>
+            <table class="format-table">
+                <thead>
+                    <tr><th>Event</th><th>Actor</th><th>Resource</th><th>Logged</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>secret.created</td><td>User/Token</td><td>Secret</td><td>✅ Always</td></tr>
+                    <tr><td>secret.revealed</td><td>User/Token</td><td>Secret</td><td>✅ Always</td></tr>
+                    <tr><td>secret.updated</td><td>User/Token</td><td>Secret</td><td>✅ Always</td></tr>
+                    <tr><td>secret.deleted</td><td>User/Token</td><td>Secret</td><td>✅ Always</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Installation -->
+        <section id="installation" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">08</span>
+                <h2>Installation</h2>
+            </div>
+            <p class="section-intro">
+                Get a full local SHARD stack running in minutes with Docker Compose.
+            </p>
+
+            <h3>Prerequisites</h3>
+            <div class="req-grid">
+                <div class="req-item glass">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+                    </svg>
+                    <span>Docker with Compose plugin</span>
+                </div>
+                <div class="req-item glass">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/>
+                    </svg>
+                    <span>Git</span>
+                </div>
+            </div>
+
+            <h3>Quick Start</h3>
+            <div class="steps">
+                <div class="step glass">
+                    <div class="step-num">1</div>
+                    <div class="step-content">
+                        <h4>Clone and enter the repository</h4>
+                        <div class="code-block-sm">
+                            <pre><code>git clone https://github.com/shardhq/shard.git
+cd shard</code></pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="step glass">
+                    <div class="step-num">2</div>
+                    <div class="step-content">
+                        <h4>Bootstrap environment files</h4>
+                        <div class="code-block-sm">
+                            <pre><code>./scripts/bootstrap-env.sh</code></pre>
+                        </div>
+                        <p class="step-note">Creates .env files and generates fresh encryption keys.</p>
+                    </div>
+                </div>
+                <div class="step glass">
+                    <div class="step-num">3</div>
+                    <div class="step-content">
+                        <h4>Start the stack</h4>
+                        <div class="code-block-sm">
+                            <pre><code>cd shard-mvp
+docker compose up -d</code></pre>
+                        </div>
+                        <p class="step-note">Starts PostgreSQL, Redis, Go backend, and React frontend.</p>
+                    </div>
+                </div>
+                <div class="step glass">
+                    <div class="step-num">4</div>
+                    <div class="step-content">
+                        <h4>Seed development data</h4>
+                        <div class="code-block-sm">
+                            <pre><code>make seed</code></pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="step glass">
+                    <div class="step-num">5</div>
+                    <div class="step-content">
+                        <h4>Open the UI</h4>
+                        <p>Navigate to <code>http://localhost:5173</code></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="callout">
+                <strong>Login:</strong><br>
+                Email: <code>owner@example.com</code><br>
+                Password: <code>ChangeThisPassword123!</code>
+            </div>
+
+            <h3>Service URLs</h3>
+            <table class="format-table">
+                <thead>
+                    <tr><th>Service</th><th>URL</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Frontend UI</td><td><code>http://localhost:5173</code></td></tr>
+                    <tr><td>Backend API</td><td><code>http://localhost:8080</code></td></tr>
+                    <tr><td>Health Check</td><td><code>http://localhost:8080/healthz</code></td></tr>
+                    <tr><td>PostgreSQL</td><td><code>localhost:5432</code></td></tr>
+                    <tr><td>Redis</td><td><code>localhost:6379</code></td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Repository Structure -->
+        <section id="repo-structure" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">09</span>
+                <h2>Repository Structure</h2>
+            </div>
+
+            <div class="tree-structure">
+                <div class="tree-item">
+                    <span class="tree-name">SHARD/</span>
+                    <span class="tree-desc">Root — Project root</span>
+                </div>
+                <div class="tree-children">
+                    <div class="tree-item">
+                        <span class="tree-name">crypto/</span>
+                        <span class="tree-desc">Authoritative cryptographic library</span>
+                    </div>
+                    <div class="tree-children">
+                        <div class="tree-item"><span class="tree-name">methods/</span></div>
+                        <div class="tree-item"><span class="tree-name">spec/</span></div>
+                        <div class="tree-item"><span class="tree-name">test-vectors/</span></div>
+                    </div>
+                    <div class="tree-item">
+                        <span class="tree-name">packages/</span>
+                        <span class="tree-desc">First-party SDKs</span>
+                    </div>
+                    <div class="tree-children">
+                        <div class="tree-item"><span class="tree-name">shard-protocol/</span></div>
+                        <div class="tree-item"><span class="tree-name">shard-sdk-go/</span></div>
+                        <div class="tree-item"><span class="tree-name">shard-sdk-js/</span></div>
+                    </div>
+                    <div class="tree-item">
+                        <span class="tree-name">shard-mvp/</span>
+                        <span class="tree-desc">Full-stack application</span>
+                    </div>
+                    <div class="tree-children">
+                        <div class="tree-item"><span class="tree-name">backend/</span></div>
+                        <div class="tree-item"><span class="tree-name">frontend/</span></div>
+                        <div class="tree-item"><span class="tree-name">docker-compose.yml</span></div>
+                    </div>
+                    <div class="tree-item">
+                        <span class="tree-name">docs/</span>
+                        <span class="tree-desc">Architecture & API docs</span>
+                    </div>
+                    <div class="tree-item">
+                        <span class="tree-name">web-docs/</span>
+                        <span class="tree-desc">Browser documentation site</span>
+                    </div>
+                    <div class="tree-item">
+                        <span class="tree-name">scripts/</span>
+                        <span class="tree-desc">Bootstrap, migration, seed scripts</span>
+                    </div>
+                </div>
+            </div>
+
+            <h3>Key Package Responsibilities</h3>
+            <div class="two-col">
+                <div class="col-card glass">
+                    <h4>crypto/</h4>
+                    <ul>
+                        <li>Method implementations (AES-GCM, XChaCha20, KeyWrap)</li>
+                        <li>Envelope format</li>
+                        <li>Shared interfaces</li>
+                        <li>Test vectors</li>
+                        <li>Protocol specifications</li>
+                    </ul>
+                </div>
+                <div class="col-card glass">
+                    <h4>packages/shard-sdk-*/</h4>
+                    <ul>
+                        <li>API client implementations</li>
+                        <li>Crypto primitives wrappers</li>
+                        <li>Domain resource clients</li>
+                        <li>Usage examples</li>
+                    </ul>
+                </div>
+                <div class="col-card glass">
+                    <h4>shard-mvp/backend/</h4>
+                    <ul>
+                        <li>Go HTTP API server</li>
+                        <li>Service layer: auth, secrets, rbac, audit</li>
+                        <li>PostgreSQL + Redis integration</li>
+                        <li>Docker + docker-compose</li>
+                    </ul>
+                </div>
+                <div class="col-card glass">
+                    <h4>shard-mvp/frontend/</h4>
+                    <ul>
+                        <li>React SPA</li>
+                        <li>TypeScript API client</li>
+                        <li>UI components</li>
+                        <li>RBAC-driven rendering</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Roadmap -->
+        <section id="roadmap" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">10</span>
+                <h2>Roadmap</h2>
+            </div>
+
+            <div class="roadmap-grid">
+                <div class="roadmap-phase glass">
+                    <h4>✅ MVP Complete</h4>
+                    <ul>
+                        <li>Core secrets CRUD with encrypted storage</li>
+                        <li>RBAC with four roles</li>
+                        <li>Audit logging</li>
+                        <li>Service tokens</li>
+                        <li>Docker Compose local development</li>
+                        <li>Go SDK</li>
+                        <li>TypeScript SDK</li>
+                    </ul>
+                </div>
+
+                <div class="roadmap-phase glass">
+                    <h4>🔜 Near Term</h4>
+                    <ul>
+                        <li>MFA (TOTP)</li>
+                        <li>SSO / OIDC integration</li>
+                        <li>Integration tests</li>
+                        <li>CLI tool</li>
+                    </ul>
+                </div>
+
+                <div class="roadmap-phase glass">
+                    <h4>📋 Medium Term</h4>
+                    <ul>
+                        <li>KMS key wrapping (Vault Transit / AWS KMS)</li>
+                        <li>Automatic key rotation workers</li>
+                        <li>Approval workflows / break-glass</li>
+                        <li>Python SDK</li>
+                        <li>Rust SDK</li>
+                    </ul>
+                </div>
+
+                <div class="roadmap-phase glass">
+                    <h4>📐 Long Term</h4>
+                    <ul>
+                        <li>Advanced policy engine</li>
+                        <li>Multi-recipient encryption</li>
+                        <li>Post-quantum algorithm support</li>
+                        <li>Directory sync / SCIM</li>
+                        <li>Agent-side secret injection daemon</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Security -->
+        <section id="security" class="doc-section">
+            <div class="section-header">
+                <span class="section-tag">11</span>
+                <h2>Security Principles</h2>
+            </div>
+
+            <div class="security-principles">
+                <div class="principle-card glass">
+                    <div class="principle-icon">🔐</div>
+                    <h4>No Plaintext at Rest</h4>
+                    <p>Secret values are encrypted in Go before touching PostgreSQL. The database only ever stores ciphertext. Compromise of the database alone does not expose secret values.</p>
+                </div>
+                <div class="principle-card glass">
+                    <div class="principle-icon">👁</div>
+                    <h4>Explicit Reveal</h4>
+                    <p>Secrets are never returned in list operations. A dedicated reveal endpoint with RBAC checks and audit logging is required to access plaintext values.</p>
+                </div>
+                <div class="principle-card glass">
+                    <div class="principle-icon">📋</div>
+                    <h4>Full Auditability</h4>
+                    <p>All sensitive operations — create, reveal, update, delete — write immutable audit events. Actors, actions, resources, and timestamps are recorded.</p>
+                </div>
+                <div class="principle-card glass">
+                    <div class="principle-icon">🔑</div>
+                    <h4>Least Privilege</h4>
+                    <p>RBAC with four roles (Owner, Admin, Developer, Viewer). The frontend is untrusted — all authorization is enforced server-side.</p>
+                </div>
+                <div class="principle-card glass">
+                    <div class="principle-icon">🧬</div>
+                    <h4>Modular Cryptography</h4>
+                    <p>Cryptographic methods are isolated in a registry. The same implementations are used by the backend, Go SDK, and JS SDK — ensuring consistency.</p>
+                </div>
+                <div class="principle-card glass">
+                    <div class="principle-icon">🔄</div>
+                    <h4>Future Key Lifecycle</h4>
+                    <p>The KEK/DEK model with key wrapping is designed for future implementation. Key rotation will re-wrap DEKs without re-encrypting secrets.</p>
+                </div>
+            </div>
+
+            <div class="callout callout-warning">
+                <strong>Current Limitations:</strong> The MVP uses a single master key for all secrets. The master key is stored in an environment variable. For production deployment, key management should integrate with a proper KMS.
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="doc-footer">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <svg width="24" height="24" viewBox="0 0 100 100" fill="none">
+                        <path d="M50 10 L80 30 L80 60 L50 90 L20 60 L20 30 Z" stroke="#4f8aff" stroke-width="5" fill="none"/>
+                        <circle cx="50" cy="45" r="10" fill="#4f8aff"/>
+                    </svg>
+                    <span>SHARD</span>
+                </div>
+                <div class="footer-links">
+                    <a href="https://github.com/shardhq/shard">GitHub</a>
+                    <a href="https://github.com/shardhq/shard/blob/main/README.md">README</a>
+                    <a href="https://github.com/shardhq/shard/issues">Issues</a>
+                </div>
+                <p class="footer-copy">Proprietary — All rights reserved.</p>
+            </div>
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

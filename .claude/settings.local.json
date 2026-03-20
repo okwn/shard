@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go work sync:*)",
+      "WebSearch",
+      "Bash(go build:*)",
+      "Bash(npm test)",
+      "Bash(cd:*)",
+      "Bash(node:*)"
+    ]
+  }
+}

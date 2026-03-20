@@ -1,0 +1,93 @@
+[
+  {
+    "name": "Cross-Method Envelope — Multi-Method Compatibility",
+    "description": "Tests verifying that the envelope format works identically across different encryption methods. Header format is method-agnostic; only the Ciphertext field content differs by method.",
+    "version": 1,
+    "tests": [
+      {
+        "id": "aes-gcm-envelope",
+        "description": "AES-256-GCM envelope — 12-byte nonce, 16-byte tag.",
+        "method_id": "0x0001",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_version": 1,
+        "plaintext_hex": "48656c6c6f",
+        "aad_hex": "7365637265743a746573743a7631",
+        "header_hex": "53484152454e563101000100000001000c",
+        "nonce_size": 12,
+        "tag_size": 16,
+        "envelope_size_note": "17 (header) + 12 (nonce) + 5 (plaintext) + 16 (tag) = 50 bytes"
+      },
+      {
+        "id": "xchacha20-envelope",
+        "description": "XChaCha20-Poly1305 envelope — 24-byte nonce, 16-byte tag.",
+        "method_id": "0x0002",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_version": 1,
+        "plaintext_hex": "48656c6c6f",
+        "aad_hex": "7365637265743a746573743a7631",
+        "header_hex": "53484152454e5631010002000000010018",
+        "nonce_size": 24,
+        "tag_size": 16,
+        "envelope_size_note": "17 (header) + 24 (nonce) + 5 (plaintext) + 16 (tag) = 62 bytes",
+        "note": "XChaCha20 uses 24-byte nonce vs AES-GCM's 12-byte. Header nonce_len field = 24 = 0x0018."
+      },
+      {
+        "id": "keywrap-envelope",
+        "description": "AES-256-KeyWrap envelope — No nonce, deterministic output.",
+        "method_id": "0x0003",
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "kek": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "key_version": 1,
+        "key_to_wrap_hex": "00112233445566778899aabbccddeeff",
+        "header_hex": "53484152454e56310100030000000001",
+        "nonce_size": 0,
+        "wrap_output_hex": "1fa68b0a8112b447aef34bd8fb5a7b829d3e862371d2cfe5",
+        "envelope_size_note": "17 (header) + 24 (wrapped key) = 41 bytes. NonceLen=0 in header.",
+        "note": "KeyWrap ciphertext is pure keywrap output (no nonce prefix). NonceLen=0 means no nonce field."
+      },
+      {
+        "id": "same-plaintext-different-methods",
+        "description": "Identical plaintext+AAD encrypted with each method — proves algorithm isolation.",
+        "plaintext_hex": "7365637265745f76616c7565",
+        "aad_hex": "7365637265743a6162633a7631",
+        "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        "methods": [
+          { "id": "0x0001", "name": "AES-256-GCM", "note": "Ciphertext different from ChaCha20" },
+          { "id": "0x0002", "name": "XChaCha20-Poly1305", "note": "Ciphertext different from AES-GCM" }
+        ],
+        "note": "Same plaintext+AAD must produce DIFFERENT ciphertext for each algorithm. Cross-method ciphertext substitution must be detectable."
+      }
+    ]
+  },
+  {
+    "name": "Cross-Version Compatibility — V1 Envelope Notes",
+    "description": "Forward/backward compatibility notes for the V1 envelope format.",
+    "version": 1,
+    "notes": [
+      {
+        "aspect": "Version field",
+        "behavior": "V1 format uses version=1 in byte 8. Future versions must increment this. Unknown versions rejected."
+      },
+      {
+        "aspect": "Algorithm ID dispatch",
+        "behavior": "Algorithm ID in bytes 9-10 (big-endian). Registry-based dispatch. Adding new algorithms does not require format change."
+      },
+      {
+        "aspect": "Key version",
+        "behavior": "Key version in bytes 11-14 (big-endian uint32). Application interprets semantics. 0 = unversioned; >0 = version number."
+      },
+      {
+        "aspect": "Nonce length",
+        "behavior": "NonceLen in bytes 15-16 (big-endian uint16). Range [12, 32]. NonceLen=0 valid for deterministic methods (KeyWrap). NonceLen<12 rejected."
+      },
+      {
+        "aspect": "Header size",
+        "behavior": "Header is always 17 bytes for V1. Future versions may add fields after header but before nonce, requiring larger header size."
+      },
+      {
+        "aspect": "Parsing safety",
+        "behavior": "Always validate all header fields BEFORE processing ciphertext. Never leak parse errors that reveal key material."
+      }
+    ]
+  }
+]

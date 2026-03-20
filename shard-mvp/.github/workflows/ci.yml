@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  GO_VERSION: "1.23"
+  NODE_VERSION: "22"
+
+jobs:
+  backend-unit-tests:
+    name: Backend Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shard-mvp/backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: shard-mvp/backend/go.sum
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run unit tests
+        run: go test -v -race ./internal/...
+
+  backend-lint:
+    name: Backend Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shard-mvp/backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: shard-mvp/backend/go.sum
+
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.62.0
+
+      - name: Run golangci-lint
+        run: golangci-lint run ./...
+
+  backend-integration-tests:
+    name: Backend Integration Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shard-mvp
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start postgres and redis
+        run: |
+          docker compose -f docker-compose.yml -p shard-ci up -d db redis
+
+      - name: Wait for postgres
+        run: |
+          for i in $(seq 1 30); do
+            if docker compose -f docker-compose.yml -p shard-ci exec -T db pg_isready -U shard -d shard 2>/dev/null; then
+              echo "Postgres ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Postgres not ready"
+          exit 1
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: shard-mvp/backend/go.sum
+
+      - name: Generate test env
+        run: |
+          echo "SHARD_ENCRYPTION_KEY_B64=$(openssl rand -base64 32)" >> $GITHUB_ENV
+          echo "SHARD_JWT_SIGNING_KEY_B64=$(openssl rand -base64 32)" >> $GITHUB_ENV
+          echo "SHARD_PASSWORD_PEPPER=ci-test-pepper" >> $GITHUB_ENV
+          echo "SHARD_DATABASE_URL=postgres://shard:shard_dev_password@localhost:5432/shard?sslmode=disable" >> $GITHUB_ENV
+          echo "SHARD_JWT_ISSUER=shard-test" >> $GITHUB_ENV
+
+      - name: Run integration tests
+        working-directory: shard-mvp/backend
+        run: |
+          go test -v -tags=integration ./internal/...
+
+      - name: Stop services
+        if: always()
+        run: docker compose -f docker-compose.yml -p shard-ci down -v
+
+  frontend-build:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shard-mvp/frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: shard-mvp/frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+  frontend-lint:
+    name: Frontend Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shard-mvp/frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: shard-mvp/frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install ESLint and plugins
+        run: |
+          npm install --save-dev eslint @eslint/js typescript-eslint
+
+      - name: Run ESLint
+        run: npx eslint src/ --ext .ts,.tsx
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shard-mvp
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        run: docker compose build backend
+
+      - name: Build frontend image
+        run: docker compose build frontend

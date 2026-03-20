@@ -1,0 +1,321 @@
+name: Go Modules CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crypto/**'
+      - 'packages/shard-protocol/**'
+      - 'packages/shard-sdk-go/**'
+      - 'go.work'
+      - '.github/workflows/go-modules-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crypto/**'
+      - 'packages/shard-protocol/**'
+      - 'packages/shard-sdk-go/**'
+      - 'go.work'
+      - '.github/workflows/go-modules-ci.yml'
+
+env:
+  GO_VERSION: "1.23"
+
+jobs:
+  # === Crypto Root Module ===
+  crypto-tests:
+    name: Crypto Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: crypto/go.sum
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  crypto-lint:
+    name: Crypto Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.62.0
+
+      - name: Run golangci-lint
+        run: golangci-lint run ./...
+
+  # === Crypto Method: aesgcm ===
+  aesgcm-tests:
+    name: AES-GCM Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto/methods/aesgcm
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  # === Crypto Method: xchacha20poly1305 ===
+  xchacha20poly1305-tests:
+    name: XChaCha20-Poly1305 Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto/methods/xchacha20poly1305
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  # === Crypto Method: envelope ===
+  envelope-tests:
+    name: Envelope Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto/methods/envelope
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  # === Crypto Method: keywrap ===
+  keywrap-tests:
+    name: KeyWrap Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto/methods/keywrap
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  # === Crypto Method: registry ===
+  registry-tests:
+    name: Registry Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto/methods/registry
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  # === Crypto Method: all ===
+  methods-all-tests:
+    name: Methods-All Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crypto/methods/all
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  # === Shard Protocol ===
+  protocol-tests:
+    name: Shard Protocol Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/shard-protocol
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  protocol-lint:
+    name: Shard Protocol Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/shard-protocol
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.62.0
+
+      - name: Run golangci-lint
+        run: golangci-lint run ./...
+
+  # === Shard SDK Go ===
+  sdk-go-tests:
+    name: Shard SDK Go Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/shard-sdk-go
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run tests
+        run: go test -v -race ./...
+
+  sdk-go-lint:
+    name: Shard SDK Go Lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/shard-sdk-go
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Sync workspace
+        run: go work sync
+
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.62.0
+
+      - name: Run golangci-lint
+        run: golangci-lint run ./...

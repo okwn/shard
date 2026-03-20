@@ -1,0 +1,95 @@
+[
+  {
+    "name": "V1 Format — Key Version Compatibility Vectors",
+    "description": "Tests for envelope format V1 key version handling. Verifies that key version is stored verbatim and returned on decrypt, allowing applications to map version to correct key.",
+    "version": 1,
+    "tests": [
+      {
+        "id": "key-version-0",
+        "description": "Key version 0 — smallest representable value.",
+        "method_id": "0x0001",
+        "key_version": 0,
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "plaintext_hex": "74657374",
+        "aad_hex": "",
+        "note": "Key version 0 should roundtrip correctly. Application should interpret 0 as 'current key' or 'unversioned'."
+      },
+      {
+        "id": "key-version-max",
+        "description": "Key version 0xFFFFFFFF — maximum representable value.",
+        "method_id": "0x0001",
+        "key_version": 4294967295,
+        "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "plaintext_hex": "74657374",
+        "aad_hex": "",
+        "note": "Key version stored as uint32. Max value should roundtrip without overflow."
+      },
+      {
+        "id": "same-algo-different-key-versions",
+        "description": "Same plaintext encrypted with same key version 1 but different key material.",
+        "method_id": "0x0001",
+        "key_version": 1,
+        "test_cases": [
+          {
+            "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+            "note": "Key version 1, key material A"
+          },
+          {
+            "key": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+            "note": "Key version 1, key material B — same version, different key"
+          }
+        ],
+        "note": "Key version alone is not sufficient to identify key material. Application key store must map (algorithm, key_version) to the correct key bytes."
+      },
+      {
+        "id": "same-key-different-key-versions",
+        "description": "Same key material with different key versions — supports key rotation.",
+        "method_id": "0x0001",
+        "key": "cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe",
+        "plaintext_hex": "7365637265745f76616c7565",
+        "aad_hex": "7365637265743a746573743a7631",
+        "key_versions": [1, 2, 3, 100],
+        "note": "Same plaintext+AAD produces different ciphertext for each key version. Decrypt returns the key version from the envelope, allowing application to select correct key."
+      }
+    ]
+  },
+  {
+    "name": "V1 Format — Algorithm ID Compatibility Vectors",
+    "description": "Tests for algorithm ID handling in envelope V1. Ensures unknown algorithm IDs are rejected and known IDs dispatch correctly.",
+    "version": 1,
+    "tests": [
+      {
+        "id": "aes-gcm-0x0001",
+        "description": "AES-256-GCM algorithm ID 0x0001.",
+        "method_id": "0x0001",
+        "note": "Should encrypt and decrypt successfully with AES-256-GCM."
+      },
+      {
+        "id": "xchacha20-0x0002",
+        "description": "XChaCha20-Poly1305 algorithm ID 0x0002.",
+        "method_id": "0x0002",
+        "note": "Should encrypt and decrypt successfully with XChaCha20-Poly1305. 24-byte nonce."
+      },
+      {
+        "id": "keywrap-0x0003",
+        "description": "AES-256-KeyWrap algorithm ID 0x0003. NonceLen=0 in header.",
+        "method_id": "0x0003",
+        "note": "KeyWrap is deterministic. Same keyToWrap + same KEK always produces same output. NonceLen=0 means no nonce in envelope; ciphertext is pure keywrap output."
+      },
+      {
+        "id": "unknown-0x0004",
+        "description": "Algorithm ID 0x0004 — not yet assigned.",
+        "method_id": "0x0004",
+        "expected_error": "envelope: unknown algorithm ID",
+        "note": "Should be rejected at parse/decrypt time. Future methods can be added without version bump."
+      },
+      {
+        "id": "unknown-0x0000",
+        "description": "Algorithm ID 0x0000 — reserved/invalid.",
+        "method_id": "0x0000",
+        "expected_error": "envelope: unknown algorithm ID",
+        "note": "Should be rejected. Algorithm ID 0 is not valid."
+      }
+    ]
+  }
+]
